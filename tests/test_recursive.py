@@ -1,9 +1,8 @@
 
-
 import sys, os
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from tache2 import connected_component_labeling
+from recursive_dfs import connected_component_labeling
 from itertools import product
 
 
