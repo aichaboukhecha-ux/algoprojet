@@ -1,146 +1,159 @@
+# Connected Component Labeling using Union-Find
+
+class UnionFind:
+
+    def __init__(self):
+        self.parent = [0]
+        self.rank = [0]
+
+    # Create a new independent set
+    def make_set(self):
+        label = len(self.parent)
+
+        self.parent.append(label)
+        self.rank.append(0)
+
+        return label
+
+    # Find with Path Compression
+    def find(self, x):
+
+        if self.parent[x] != x:
+            self.parent[x] = self.find(self.parent[x])
+
+        return self.parent[x]
+
+    # Union by Rank
+    def union(self, x, y):
+
+        root_x = self.find(x)
+        root_y = self.find(y)
+
+        if root_x == root_y:
+            return
+
+        if self.rank[root_x] < self.rank[root_y]:
+            self.parent[root_x] = root_y
+
+        elif self.rank[root_x] > self.rank[root_y]:
+            self.parent[root_y] = root_x
+
+        else:
+            self.parent[root_y] = root_x
+            self.rank[root_x] += 1
+
+# Get previously processed neighbours
 
 
-import sys, os
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+def get_previous_neighbours(connectivity):
 
-from recursive_dfs import connected_component_labeling
-from itertools import product
+    if connectivity == 4:
+        return [
+            (-1, 0),   # Up
+            (0, -1)    # Left
+        ]
 
+    elif connectivity == 8:
+        return [
+            (-1, -1),  # Upper-left
+            (-1, 0),   # Up
+            (-1, 1),   # Upper-right
+            (0, -1)    # Left
+        ]
 
+    else:
+        raise ValueError("Connectivity must be 4 or 8")
 
-def count_labels(labels):
-    """Return the set of distinct non-zero labels present."""
-    return {v for row in labels for v in row if v != 0}
-
-
-
-# Test 1: image with only background
-
-img = [
-    [0, 0, 0],
-    [0, 0, 0],
-]
-labels, n = connected_component_labeling(img, 4)
-assert n == 0, f"Test 1: expected 0 components, got {n}"
-assert count_labels(labels) == set()
-print("Test 1 (all background)                        OK")
+# Connected Component Labeling
+# using Union-Find
 
 
+def connected_component_labeling(image, connectivity=8):
 
-# Test 2: single foreground pixel
+    # Handle empty image
+    if not image or not image[0]:
+        return [], 0
 
-img = [[1]]
-labels, n = connected_component_labeling(img, 4)
-assert n == 1, f"Test 2: expected 1 component, got {n}"
-assert labels == [[1]]
-print("Test 2 (single pixel)                          OK")
+    if connectivity not in (4, 8):
+        raise ValueError("Connectivity must be 4 or 8")
 
+    rows = len(image)
+    cols = len(image[0])
 
+    # Validate image dimensions and binary values
+    for row in image:
+        if len(row) != cols:
+            raise ValueError("Image must be rectangular")
 
-# Test 3: 4 isolated pixels at the corners -> 4 components in 4-connectivity
+        if any(pixel not in (0, 1) for pixel in row):
+            raise ValueError("Image must contain only 0 and 1")
 
-img = [
-    [1, 0, 1],
-    [0, 0, 0],
-    [1, 0, 1],
-]
-labels, n = connected_component_labeling(img, 4)
-assert n == 4, f"Test 3: expected 4 components (4-conn), got {n}"
-# In 4-connectivity, corners never touch, so also 4 with 8-connectivity
-labels8, n8 = connected_component_labeling(img, 8)
-assert n8 == 4, f"Test 3b: expected 4 components (8-conn, gap = 2), got {n8}"
-print("Test 3 (4 corners, gap=2, both modes)          OK")
+    neighbours = get_previous_neighbours(connectivity)
 
+    # Initialize structures
+    labels = [[0] * cols for _ in range(rows)]
+    uf = UnionFind()
 
-# Test 4: diagonal chain -> 1 component in 8-conn, 3 in 4-conn
-# Pixels (0,0), (1,1), (2,2) are diagonally adjacent (gap = 1).
+   
+    # PASS 1: Assign provisional labels
+    
 
-img = [
-    [1, 0, 0],
-    [0, 1, 0],
-    [0, 0, 1],
-]
-labels8, n8 = connected_component_labeling(img, 8)
-assert n8 == 1, f"Test 4: expected 1 component (8-conn), got {n8}"
-assert labels8[0][0] == labels8[1][1] == labels8[2][2]
+    for r in range(rows):
+        for c in range(cols):
 
-labels4, n4 = connected_component_labeling(img, 4)
-assert n4 == 3, f"Test 4b: expected 3 components (4-conn), got {n4}"
-print("Test 4 (diagonal chain: 8-conn=1, 4-conn=3)    OK")
+            # Background pixel
+            if image[r][c] == 0:
+                continue
 
+            neighbour_labels = []
 
-# Test 5: solid 3x3 square -> 1 component in both modes
+            # Examine previously processed neighbours
+            for dr, dc in neighbours:
 
-img = [
-    [1, 1, 1],
-    [1, 1, 1],
-    [1, 1, 1],
-]
-labels, n = connected_component_labeling(img, 4)
-assert n == 1, f"Test 5: expected 1 component, got {n}"
-assert labels == [[1, 1, 1]] * 3
-labels8, n8 = connected_component_labeling(img, 8)
-assert n8 == 1
-print("Test 5 (solid 3x3 square)                      OK")
+                nr = r + dr
+                nc = c + dc
 
+                if 0 <= nr < rows and 0 <= nc < cols:
 
-# Test 6: two blocks + one row -> 3 components in 4-connectivity
+                    if labels[nr][nc] != 0:
+                        neighbour_labels.append(labels[nr][nc])
 
-img = [
-    [1, 1, 0, 0, 1, 1],
-    [1, 1, 0, 0, 1, 1],
-    [0, 0, 0, 0, 0, 0],
-    [1, 1, 1, 1, 1, 1],
-]
-labels, n = connected_component_labeling(img, 4)
-assert n == 3, f"Test 6: expected 3 components, got {n}"
-print("Test 6 (two blocks + one row, 4-conn)          OK")
+            # No foreground neighbour
+            if not neighbour_labels:
 
+                labels[r][c] = uf.make_set()
 
-# Test 7: label consistency check (label present => foreground pixel)
+            else:
 
-img = [
-    [1, 1, 1, 0, 0],
-    [1, 0, 1, 0, 1],
-    [1, 1, 1, 0, 1],
-    [0, 0, 0, 1, 1],
-]
-labels, n = connected_component_labeling(img, 8)
-for r, c in product(range(len(img)), range(len(img[0]))):
-    if labels[r][c] != 0:
-        assert img[r][c] == 1, f"Test 7: label on background at ({r},{c})"
-assert len(count_labels(labels)) == n, "Test 7: label count mismatch"
-print("Test 7 (label consistency)                     OK")
+                # Assign the first neighbour's label
+                labels[r][c] = neighbour_labels[0]
 
+                # Merge all equivalent labels
+                for label in neighbour_labels[1:]:
 
-# Test 8: minimal 2x2 diagonal — smallest illustration of 4 vs 8 difference
+                    uf.union(neighbour_labels[0], label)
 
-img = [
-    [1, 0],
-    [0, 1],
-]
-_, n4 = connected_component_labeling(img, 4)
-_, n8 = connected_component_labeling(img, 8)
-assert n4 == 2, f"Test 8: expected 2 components (4-conn), got {n4}"
-assert n8 == 1, f"Test 8: expected 1 component (8-conn), got {n8}"
-print("Test 8 (2x2 diagonal: 4-conn=2, 8-conn=1)      OK")
+    
+    # PASS 2: Resolve labels and compact them
+  
 
+    final_labels = {}
+    current_label = 0
 
-# Test 9: input validation
+    for r in range(rows):
+        for c in range(cols):
 
-try:
-    connected_component_labeling([[1, 0]], connectivity=6)
-    raise AssertionError("Test 9: expected ValueError for connectivity=6")
-except ValueError:
-    pass
-print("Test 9 (invalid connectivity raises)           OK")
+            if labels[r][c] != 0:
 
+                # Find the representative
+                root = uf.find(labels[r][c])
 
-# Test 10: empty image
+                # Give each component a consecutive label
+                if root not in final_labels:
 
-labels, n = connected_component_labeling([], 4)
-assert labels == [] and n == 0, "Test 10: empty image should return ([], 0)"
-print("Test 10 (empty image)                          OK")
+                    current_label += 1
+                    final_labels[root] = current_label
 
+                labels[r][c] = final_labels[root]
 
-print("\n All tests passed.")
+    return labels, current_label
