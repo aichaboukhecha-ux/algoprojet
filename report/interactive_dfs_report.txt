@@ -1,0 +1,69 @@
+3.1 Iterative DFS and its complexity
+
+The iterative DFS algorithm scans the binary image in row-major order. Whenever it
+encounters a foreground pixel that has not yet been labeled, it starts a new connected
+component, assigns it a new positive label, and pushes its coordinates onto an explicit
+stack. While the stack is not empty, a pixel is popped and each of its neighbors — four
+or eight depending on the chosen connectivity — is examined. Every unlabeled foreground
+neighbor receives the current component label and is pushed onto the stack. The
+traversal continues until the entire component has been explored, after which the scan
+resumes at the next unlabeled foreground pixel.
+
+Data structures
+
+The algorithm uses:
+- the input binary image I, of size H × W;
+- a label matrix L of size H × W, initialized to 0, which serves simultaneously as the
+  "visited" structure: a foreground pixel is considered visited as soon as L(i,j) > 0;
+- an explicit LIFO stack storing pixel coordinates;
+- a constant-size table of neighbor offsets (4 or 8 entries).
+
+Correctness
+
+Every foreground pixel receives a positive label exactly once. The DFS explores all
+pixels reachable from the starting pixel through the chosen neighborhood, so every pixel
+of a connected component receives the same label, and two different labels correspond to
+two components that are disconnected under the chosen connectivity. Background pixels
+keep label 0.
+
+Time complexity
+
+Each pixel is examined by the outer scan exactly once. Each foreground pixel is pushed
+onto the stack at most once and popped at most once; this is guaranteed by labeling the
+pixel at push time rather than at pop time, which prevents duplicate entries. For each
+popped pixel, the algorithm examines a constant number of neighbors: 4 in
+4-connectivity, 8 in 8-connectivity. Therefore the total running time is
+
+    T(H, W) = O(H × W)
+
+for both connectivity modes. The 8-connectivity version has a larger constant factor
+because it examines twice as many neighbor positions per pixel, but the asymptotic
+complexity is unchanged.
+
+Space complexity
+
+The label matrix requires O(H × W) memory. The explicit stack can grow to O(H × W)
+entries in the worst case — for example, a long snake-shaped component that forces the
+DFS frontier to hold a large number of pixels simultaneously. The total auxiliary space
+is therefore
+
+    S(H, W) = O(H × W).
+
+Optimizations and discussion
+
+- Labeling at push time. A naive implementation that labels pixels only when they are
+  popped can push the same pixel several times, because different neighbors may push it
+  before it is popped. Labeling at push time guarantees at most one stack entry per
+  pixel, reducing stack size and avoiding redundant work.
+
+- Reusing the label matrix as a visited array. This saves a full H × W Boolean matrix
+  and keeps the memory footprint minimal.
+
+- Iterative versus recursive. The iterative version avoids Python's default recursion
+  limit (approximately 1000), which is easily exceeded by large connected components.
+  The recursive version is more compact but less robust on large inputs, as it may raise
+  a RecursionError.
+
+- Flat and NumPy arrays. For large images, replacing list-of-lists with a flat
+  array('i') or a two-dimensional NumPy array reduces per-element overhead and improves
+  cache locality. The algorithmic complexity remains O(H × W).
