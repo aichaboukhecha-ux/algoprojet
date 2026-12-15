@@ -2,11 +2,6 @@ import sys
 from typing import Tuple
 
 
-<<<<<<< HEAD
-=======
-sys.setrecursionlimit(1_000_000)
-
->>>>>>> origin/main
 NEIGHBOURS_4 = [(-1, 0), (1, 0), (0, -1), (0, 1)]
 NEIGHBOURS_8 = NEIGHBOURS_4 + [(-1, -1), (-1, 1), (1, -1), (1, 1)]
 
