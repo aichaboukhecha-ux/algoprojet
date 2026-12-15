@@ -1,19 +1,5 @@
-"""
-Connected Component Labeling (CCL) using iterative DFS with an explicit stack.
-
-Common interface (agreed by the group):
-    ccl_iterative_dfs(image, connectivity=4) -> (labels, num_components)
-
-- image: 2D binary image of size H x W (list of lists, NumPy array, etc.)
-- connectivity: 4 or 8
-- labels: 2D list H x W; background pixels keep label 0,
-          each connected component receives a positive integer label.
-- num_components: total number of detected connected components.
-"""
-
 
 def _neighbor_offsets(connectivity):
-    """Return the (dr, dc) offsets for the chosen connectivity."""
     if connectivity == 4:
         return ((-1, 0), (1, 0), (0, -1), (0, 1))
     if connectivity == 8:
@@ -25,23 +11,6 @@ def _neighbor_offsets(connectivity):
 
 
 def ccl_iterative_dfs(image, connectivity=4):
-    """
-    Label connected components of foreground pixels using iterative DFS.
-
-    Parameters
-    ----------
-    image : 2D sequence
-        Binary image. Foreground pixels are equal to 1, background to 0.
-    connectivity : int
-        4-connectivity or 8-connectivity. Default is 4.
-
-    Returns
-    -------
-    labels : list[list[int]]
-        Labeled image. Background pixels keep label 0.
-    num_components : int
-        Number of connected components found.
-    """
     offsets = _neighbor_offsets(connectivity)
 
     H = len(image)
